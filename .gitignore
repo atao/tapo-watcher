@@ -12,3 +12,6 @@ __pycache__/
 # Learned away delays (local runtime state)
 *.state.json
 *.state.json.tmp
+
+# Docker volume (tapo.env + learned delays)
+/data/
