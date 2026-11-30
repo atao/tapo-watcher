@@ -17,6 +17,7 @@ See `README.md` for user-facing docs.
 | `tapo.env.example` | Config template (committed, placeholder values only) |
 | `tapo.env` | Real config with credentials — **gitignored, never read aloud, commit or print** |
 | `tapo-watcher.service` | systemd user unit |
+| `Dockerfile` / `compose.yaml` / `.dockerignore` | Container image (host network, non-root, config in `/data/tapo.env` or env vars, state in `/data`) |
 | `pyproject.toml` / `uv.lock` | Dependencies, managed with uv (both committed) |
 | `tapo-watcher.state.json` | Learned phone silences for the adaptive away delay (gitignored, runtime state — do not delete or edit without asking) |
 | `tests/` | pytest suite — no network, camera or real `tapo.env` (see `tests/conftest.py`) |

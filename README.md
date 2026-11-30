@@ -42,6 +42,7 @@ flowchart LR
   - [Before you start](#1-before-you-start)
   - [Easy way: `install.sh`](#2-easy-way-installsh) (recommended)
   - [Manual way](#3-manual-way)
+  - [Docker](#4-docker)
 - [Configuration](#configuration) · [Several cameras](#several-cameras) · [Actions](#actions)
 - [Usage](#usage)
 - [How detection works](#how-detection-works)
@@ -154,6 +155,51 @@ cp tapo-watcher.service ~/.config/systemd/user/
 systemctl --user enable --now tapo-watcher
 journalctl --user -u tapo-watcher -f
 sudo loginctl enable-linger "$USER"   # keep running when logged out
+```
+
+### 4. Docker
+
+The image runs the same script as a non-root user (uid 1000). It **must use
+the host network** (`network_mode: host`): phones are detected through the
+host's ARP table and pings on the LAN, which a bridged container cannot see.
+So it only works on a Linux host (not Docker Desktop on macOS / Windows).
+
+Connection settings (phones, camera IP, user, password…) are the same
+variables as in [Configuration](#configuration). Give them either way —
+environment variables win over the file:
+
+- **File** (recommended): `data/tapo.env`, mounted at `/data/tapo.env`.
+  `--save-home`, `--save-away` and `--rename-presets` can update it.
+- **Environment variables**: `environment:` / `env_file:` in `compose.yaml`,
+  or `docker run -e` / `--env-file`. Note that `docker run --env-file` keeps
+  quotes as part of the value: write `CAMERA_PASSWORD=pa$$word` there, not
+  `CAMERA_PASSWORD='pa$$word'`.
+
+`/data` also holds the learned away delays (`tapo-watcher.state.json`), so
+keep it on a volume.
+
+```bash
+mkdir -p data
+cp tapo.env.example data/tapo.env
+chmod 600 data/tapo.env && sudo chown 1000 data data/tapo.env
+$EDITOR data/tapo.env
+docker compose build
+docker compose run --rm tapo-watcher --check     # phone detection test
+docker compose run --rm tapo-watcher --presets   # camera test (read-only)
+docker compose up -d
+docker compose logs -f
+```
+
+Without compose, using only environment variables:
+
+```bash
+docker build -t tapo-watcher .
+docker run -d --name tapo-watcher --restart unless-stopped --network host \
+  -v tapo-watcher-data:/data \
+  -e PHONES=192.168.1.50=aa:bb:cc:dd:ee:01 \
+  -e CAMERA_IP=192.168.1.100 -e CAMERA_USER=camera_user \
+  -e CAMERA_PASSWORD='change-me' \
+  tapo-watcher
 ```
 
 ## Configuration

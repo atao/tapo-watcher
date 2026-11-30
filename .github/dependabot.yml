@@ -19,3 +19,12 @@ updates:
       pip:
         patterns: ["*"]
     open-pull-requests-limit: 5
+  - package-ecosystem: docker
+    directory: "/"
+    schedule:
+      interval: weekly
+      timezone: Europe/Paris
+    groups:
+      docker:
+        patterns: ["*"]
+    open-pull-requests-limit: 5

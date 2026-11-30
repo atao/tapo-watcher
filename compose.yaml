@@ -1,0 +1,18 @@
+services:
+  tapo-watcher:
+    build: .
+    image: tapo-watcher
+    container_name: tapo-watcher
+    restart: unless-stopped
+    # Required: phone detection reads the host's ARP table and pings the LAN
+    network_mode: host
+    volumes:
+      # Holds tapo.env (connection settings) and the learned away delays.
+      # Must be writable by uid 1000 (--save-home / --save-away update tapo.env).
+      - ./data:/data
+      - /etc/localtime:/etc/localtime:ro
+    # Optional: settings can also be given as environment variables
+    # (they override /data/tapo.env), e.g. from a separate file:
+    # env_file: tapo.env
+    # environment:
+    #   CAMERA_PASSWORD: ${CAMERA_PASSWORD}
