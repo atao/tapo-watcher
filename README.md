@@ -1,7 +1,7 @@
 # tapo-watcher
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![Platform](https://img.shields.io/badge/platform-Linux-lightgrey)
 ![uv](https://img.shields.io/badge/deps-uv-purple)
 
@@ -53,7 +53,7 @@ flowchart LR
 
 **Requirements:** Linux on the same LAN as the phones (ARP does not cross
 routers or guest networks), `ping` and `ip` (iproute2), and
-[uv](https://docs.astral.sh/uv/), which installs Python 3.9+ and
+[uv](https://docs.astral.sh/uv/), which installs Python 3.11+ and
 [pytapo](https://github.com/JurajNyiri/pytapo) for you.
 
 ```bash
@@ -422,7 +422,7 @@ uv run ruff format .    # format
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs ruff and the tests on Python
-3.9, 3.12 and 3.13 for every push to `main` and every pull request.
+3.11, 3.12 and 3.13 for every push to `main` and every pull request.
 
 Managing dependencies:
 

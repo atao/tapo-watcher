@@ -21,7 +21,7 @@ See `README.md` for user-facing docs.
 | `pyproject.toml` / `uv.lock` | Dependencies, managed with uv (both committed) |
 | `tapo-watcher.state.json` | Learned phone silences for the adaptive away delay (gitignored, runtime state — do not delete or edit without asking) |
 | `tests/` | pytest suite — no network, camera or real `tapo.env` (see `tests/conftest.py`) |
-| `.github/workflows/ci.yml` | GitHub Actions: ruff lint/format + pytest on Python 3.9, 3.12, 3.13 |
+| `.github/workflows/ci.yml` | GitHub Actions: ruff lint/format + pytest on Python 3.11, 3.12, 3.13 |
 | `.venv/` | Virtualenv created by `uv sync` (gitignored) |
 
 ## Shell commands: always use `rtk`
