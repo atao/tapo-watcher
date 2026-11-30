@@ -53,3 +53,18 @@ jobs:
 
       - name: Run tests
         run: uv run --frozen pytest -v
+
+  docker:
+    name: Docker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t tapo-watcher .
+
+      - name: Smoke test
+        run: |
+          docker run --rm --network host \
+            -e PHONES=127.0.0.1=00:00:00:00:00:00 -e CAMERA_IP=127.0.0.2 \
+            tapo-watcher --check || test $? -eq 1
