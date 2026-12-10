@@ -210,6 +210,10 @@ No need to clone: Docker builds the image straight from the GitHub URL
 Synology. Prefix the `docker` commands with `sudo` if your user has no
 access to Docker (the default on Synology).
 
+The build uses the host network (`network: host`): on some NAS (Synology
+especially) the Docker bridge has no Internet access, and `apt-get` fails
+with `Unable to connect to deb.debian.org`.
+
 ```bash
 mkdir -p /volume1/docker/tapo-watcher/data && cd /volume1/docker/tapo-watcher
 curl -fsSL https://raw.githubusercontent.com/atao/tapo-watcher/main/tapo.env.example \
@@ -220,7 +224,9 @@ chmod 600 data/tapo.env && sudo chown -R 1000 data
 cat > compose.yaml <<'EOF'
 services:
   tapo-watcher:
-    build: https://github.com/atao/tapo-watcher.git#main
+    build:
+      context: https://github.com/atao/tapo-watcher.git#main
+      network: host
     image: tapo-watcher
     container_name: tapo-watcher
     restart: unless-stopped

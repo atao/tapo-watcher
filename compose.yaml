@@ -1,6 +1,10 @@
 services:
   tapo-watcher:
-    build: .
+    build:
+      context: .
+      # Build steps (apt-get, uv) use the host network too: on some hosts
+      # (e.g. Synology) the Docker bridge has no Internet access
+      network: host
     image: tapo-watcher
     container_name: tapo-watcher
     restart: unless-stopped
