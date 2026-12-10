@@ -132,7 +132,13 @@ already up to date.
 
 Stops and removes the service, then asks (default: no) before deleting
 `tapo.env`, the learned delays (`tapo-watcher.state.json`), `.venv` and before
-disabling linger.
+disabling linger. The project folder itself is kept; to remove everything,
+including the code and a kept `tapo.env` (camera passwords), delete it
+afterwards:
+
+```bash
+rm -rf ~/tapo-watcher
+```
 
 ### 3. Manual way
 
@@ -248,6 +254,36 @@ docker compose logs -f
 If the NAS cannot build from a git URL, build the image on another machine
 of the same CPU architecture and copy it over:
 `docker save tapo-watcher | ssh nas docker load`.
+
+#### Moving from `install.sh` to Docker
+
+Only one instance may drive the cameras: stop the old one, and bring its
+learned away delays along so the container does not start learning from
+scratch. On the Docker host, in the folder holding `compose.yaml`:
+
+```bash
+docker compose stop
+scp user@old-host:tapo-watcher/tapo-watcher.state.json .
+sudo mv tapo-watcher.state.json data/   # data/ belongs to uid 1000
+sudo chown 1000 data/tapo-watcher.state.json
+docker compose start
+```
+
+Then, on the old host, [uninstall](#2-easy-way-installsh) it
+(`./install.sh uninstall`, then `rm -rf ~/tapo-watcher`).
+
+#### Uninstall (Docker)
+
+In the folder holding `compose.yaml`:
+
+```bash
+docker compose down --rmi all    # stop and remove the container and image
+sudo rm -rf data                 # tapo.env (camera passwords) + learned delays (owned by uid 1000)
+```
+
+On a host without the repo, then delete the folder itself (e.g.
+`/volume1/docker/tapo-watcher`). With `docker run` instead of compose:
+`docker rm -f tapo-watcher && docker rmi tapo-watcher && docker volume rm tapo-watcher-data`.
 
 ## Configuration
 
