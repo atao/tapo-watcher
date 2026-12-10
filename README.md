@@ -202,6 +202,47 @@ docker run -d --name tapo-watcher --restart unless-stopped --network host \
   tapo-watcher
 ```
 
+#### On a NAS or any host without the repo
+
+No need to clone: Docker builds the image straight from the GitHub URL
+(needs Compose v2 with BuildKit). On the NAS, you only need a folder holding
+`compose.yaml` and `data/tapo.env` — e.g. `/volume1/docker/tapo-watcher` on a
+Synology. Prefix the `docker` commands with `sudo` if your user has no
+access to Docker (the default on Synology).
+
+```bash
+mkdir -p /volume1/docker/tapo-watcher/data && cd /volume1/docker/tapo-watcher
+curl -fsSL https://raw.githubusercontent.com/atao/tapo-watcher/main/tapo.env.example \
+  -o data/tapo.env
+$EDITOR data/tapo.env            # or scp a tapo.env filled in elsewhere
+chmod 600 data/tapo.env && sudo chown -R 1000 data
+
+cat > compose.yaml <<'EOF'
+services:
+  tapo-watcher:
+    build: https://github.com/atao/tapo-watcher.git#main
+    image: tapo-watcher
+    container_name: tapo-watcher
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./data:/data
+      - /etc/localtime:/etc/localtime:ro
+EOF
+
+docker compose build
+docker compose run --rm tapo-watcher --check     # phone detection test
+docker compose run --rm tapo-watcher --presets   # camera test (read-only)
+docker compose up -d
+docker compose logs -f
+```
+
+**Update:** `docker compose build --pull --no-cache && docker compose up -d`.
+
+If the NAS cannot build from a git URL, build the image on another machine
+of the same CPU architecture and copy it over:
+`docker save tapo-watcher | ssh nas docker load`.
+
 ## Configuration
 
 Everything lives in `tapo.env` (written by `install.sh`, or copied from
