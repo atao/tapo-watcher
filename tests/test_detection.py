@@ -54,6 +54,68 @@ def test_phone_seen_follows_ip_change(tp, net):
     assert tp.phone_seen(IP, MAC)
 
 
+def test_phone_seen_saves_new_ip_to_env_file(tp, net, tmp_path, monkeypatch):
+    path = tmp_path / "tapo.env"
+    path.write_text(
+        "# phones\nCAMERA_PASSWORD='pa$$'\n"
+        f'PHONES="{IP}={MAC.upper()},192.168.1.60=aa:bb:cc:dd:ee:02"\n'
+    )
+    monkeypatch.setattr(tp, "ENV_FILE", str(path))
+    new_ip = "192.168.1.88"
+    net.neigh[new_ip] = f"dev eth0 lladdr {MAC} REACHABLE"
+
+    assert tp.phone_seen(IP, MAC)
+    assert path.read_text() == (
+        "# phones\nCAMERA_PASSWORD='pa$$'\n"
+        f"PHONES={new_ip}={MAC.upper()},192.168.1.60=aa:bb:cc:dd:ee:02\n"
+    )
+
+
+def test_phone_seen_does_not_save_ip_when_not_connected(tp, net, tmp_path, monkeypatch):
+    path = tmp_path / "tapo.env"
+    path.write_text(f"PHONES={IP}={MAC}\n")
+    monkeypatch.setattr(tp, "ENV_FILE", str(path))
+    net.neigh["192.168.1.88"] = f"dev eth0 lladdr {MAC} STALE"
+
+    assert not tp.phone_seen(IP, MAC)
+    assert path.read_text() == f"PHONES={IP}={MAC}\n"
+
+
+def test_save_phone_ip_fills_missing_ip(tp, tmp_path):
+    path = tmp_path / "tapo.env"
+    path.write_text(f"PHONES==aa:bb:cc:dd:ee:02,={MAC}\n")
+    tp.save_phone_ip(MAC, "192.168.1.88", str(path))
+    assert path.read_text() == f"PHONES==aa:bb:cc:dd:ee:02,192.168.1.88={MAC}\n"
+
+
+def test_save_phone_ip_legacy_phone_ip(tp, tmp_path):
+    path = tmp_path / "tapo.env"
+    path.write_text(f"PHONE_IP={IP}\nPHONE_MAC={MAC}\n")
+    tp.save_phone_ip(MAC, "192.168.1.88", str(path))
+    assert path.read_text() == f"PHONE_IP=192.168.1.88\nPHONE_MAC={MAC}\n"
+
+
+def test_save_phone_ip_leaves_file_alone_when_phone_not_listed(tp, tmp_path):
+    path = tmp_path / "tapo.env"
+    path.write_text("PHONES=192.168.1.60=aa:bb:cc:dd:ee:02\n")
+    tp.save_phone_ip(MAC, "192.168.1.88", str(path))
+    assert path.read_text() == "PHONES=192.168.1.60=aa:bb:cc:dd:ee:02\n"
+    tp.save_phone_ip(MAC, "192.168.1.88", str(tmp_path / "missing.env"))
+    assert not (tmp_path / "missing.env").exists()
+
+
+def test_save_phone_ip_write_error_is_not_fatal(tp, tmp_path, monkeypatch, caplog):
+    path = tmp_path / "tapo.env"
+    path.write_text(f"PHONES={IP}={MAC}\n")
+
+    def fail(*args, **kwargs):
+        raise PermissionError("read-only")
+
+    monkeypatch.setattr(tp, "set_env_value", fail)
+    tp.save_phone_ip(MAC, "192.168.1.88", str(path))
+    assert "cannot save new IP" in caplog.text
+
+
 def test_phone_seen_without_mac_does_not_search(tp, net):
     assert not tp.phone_seen(IP, "")
     assert not net.swept

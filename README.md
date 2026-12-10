@@ -30,7 +30,8 @@ flowchart LR
 - **Sleeping iPhones handled**: Wi-Fi wake-up poke + ARP check, and an away
   delay **learned per phone** to avoid false departures
   ([details](#adaptive-away-delay)).
-- **The IP follows the MAC**: a phone that gets a new DHCP lease is found again.
+- **The IP follows the MAC**: a phone that gets a new DHCP lease is found
+  again, and its new IP is saved in `tapo.env`.
 - **Synology Surveillance Station** (optional): its Home Mode follows the
   phones ([details](#synology-surveillance-station)).
 - **Moves only on change**, and a camera whose action failed is retried alone.
@@ -446,7 +447,10 @@ Every `INTERVAL` seconds, for each phone in `PHONES`:
 `PHONES` is only a starting hint. If the phone is not found at its last known
 IP (DHCP gave it a new one, or no IP was configured), the script looks the MAC
 up in the ARP table — pinging the cameras' /24 first if needed — and remembers
-the new IP (logged as `new IP`). `tapo.env` is never rewritten.
+the new IP (logged as `new IP`). Once the phone answers there, the new IP
+is also written into its `PHONES` entry in `tapo.env` (logged as `saved to`),
+so the next start goes straight to it. Nothing else in the file changes; if
+the file is not writable, a warning is logged and detection carries on.
 
 ### Adaptive away delay
 

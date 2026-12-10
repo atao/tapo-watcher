@@ -269,8 +269,64 @@ def phone_seen(ip: str, mac: str) -> bool:
     if found and found != current:
         log.info("Phone %s: new IP %s (was: %s)", mac, found, current or "unknown")
         _known_ip[mac] = found
-        return phone_is_connected(found, mac)
+        if phone_is_connected(found, mac):
+            save_phone_ip(mac, found)
+            return True
     return False
+
+
+def _env_file_value(key: str, path: str):
+    """Value of the first KEY= line of a .env file (quotes stripped), or None."""
+    try:
+        with open(path) as fh:
+            lines = fh.readlines()
+    except FileNotFoundError:
+        return None
+    pattern = re.compile(rf"^\s*{re.escape(key)}=(.*)$")
+    for line in lines:
+        match = pattern.match(line.strip())
+        if match:
+            value = match.group(1).strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+                value = value[1:-1]
+            return value
+    return None
+
+
+def save_phone_ip(mac: str, ip: str, path: str = None):
+    """Write a phone's new IP into tapo.env, so the next start uses it.
+
+    Only the entry of this MAC in PHONES (or PHONE_IP for the legacy
+    PHONE_IP / PHONE_MAC form) is changed; nothing is written if the file
+    does not exist or does not list this phone. A write error is logged, never
+    fatal: detection works without it.
+    """
+    path = path or ENV_FILE
+    try:
+        raw = _env_file_value("PHONES", path)
+        if raw is not None:
+            entries = []
+            changed = False
+            for item in filter(None, (p.strip() for p in raw.split(","))):
+                old_ip, _, item_mac = item.partition("=")
+                item_mac = item_mac.strip()
+                if item_mac.lower() == mac and old_ip.strip() != ip:
+                    item = f"{ip}={item_mac}"
+                    changed = True
+                entries.append(item)
+            if changed:
+                set_env_value("PHONES", ",".join(entries), path)
+        elif (_env_file_value("PHONE_MAC", path) or "").strip().lower() == mac:
+            changed = _env_file_value("PHONE_IP", path) != ip
+            if changed:
+                set_env_value("PHONE_IP", ip, path)
+        else:
+            changed = False
+    except OSError as exc:
+        log.warning("Phone %s: cannot save new IP to %s: %s", mac, path, exc)
+        return
+    if changed:
+        log.info("Phone %s: IP %s saved to %s", mac, ip, path)
 
 
 def any_phone_connected() -> bool:

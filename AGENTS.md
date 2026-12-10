@@ -93,8 +93,10 @@ real `tapo.env` (use the `tp` / `net` fixtures and monkeypatch).
   docstrings, log messages, CLI output, config comments and docs.
 - **Phone identity is the MAC**: the IP in `PHONES` is only a starting hint.
   When a phone is not found at its last known IP, it is re-resolved from its
-  MAC (`ip_from_mac`) and cached in `_known_ip`. Never write it back to
-  `tapo.env`.
+  MAC (`ip_from_mac`) and cached in `_known_ip`. Once the phone answers at
+  the new IP, `save_phone_ip` writes it into that phone's `PHONES` entry (or
+  legacy `PHONE_IP`) in `tapo.env`, touching nothing else; a write failure is
+  logged, never fatal.
 - **Adaptive away delay**: presence is time-based (`last_seen` per phone vs
   `DelayLearner.delay(key)`), not a miss counter. Only silences that end with
   the phone answering again and are `<= AWAY_MAX` may be learned.
