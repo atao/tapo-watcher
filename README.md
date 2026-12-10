@@ -214,8 +214,8 @@ docker run -d --name tapo-watcher --restart unless-stopped --network host \
 No need to clone: Docker builds the image straight from the GitHub URL
 (needs Compose v2 with BuildKit). On the NAS, you only need a folder holding
 `compose.yaml` and `data/tapo.env` — e.g. `/volume1/docker/tapo-watcher` on a
-Synology. Prefix the `docker` commands with `sudo` if your user has no
-access to Docker (the default on Synology).
+Synology. The `docker` commands below use `sudo`: on a Synology, only root
+can talk to Docker (drop it if your user is in the `docker` group).
 
 The build uses the host network (`network: host`): on some NAS (Synology
 especially) the Docker bridge has no Internet access, and `apt-get` fails
@@ -243,18 +243,18 @@ services:
       - /etc/localtime:/etc/localtime:ro
 EOF
 
-docker compose build
-docker compose run --rm tapo-watcher --check     # phone detection test
-docker compose run --rm tapo-watcher --presets   # camera test (read-only)
-docker compose up -d
-docker compose logs -f
+sudo docker compose build
+sudo docker compose run --rm tapo-watcher --check     # phone detection test
+sudo docker compose run --rm tapo-watcher --presets   # camera test (read-only)
+sudo docker compose up -d
+sudo docker compose logs -f
 ```
 
-**Update:** `docker compose build --pull --no-cache && docker compose up -d`.
+**Update:** `sudo docker compose build --pull --no-cache && sudo docker compose up -d`.
 
 If the NAS cannot build from a git URL, build the image on another machine
 of the same CPU architecture and copy it over:
-`docker save tapo-watcher | ssh nas docker load`.
+`docker save tapo-watcher | ssh nas sudo docker load`.
 
 #### Moving from `install.sh` to Docker
 
