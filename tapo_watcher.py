@@ -266,6 +266,7 @@ def phone_seen(ip: str, mac: str) -> bool:
         return False
     # Not found at the known IP: the phone may have changed IP
     found = ip_from_mac(mac)
+    log.debug("Phone %s not seen at %s; MAC found at: %s", mac, current, found or "nowhere")
     if found and found != current:
         log.info("Phone %s: new IP %s (was: %s)", mac, found, current or "unknown")
         _known_ip[mac] = found
@@ -470,11 +471,16 @@ def phone_is_connected(ip: str, mac: str) -> bool:
         log.debug("IP %s has another MAC address: %s", ip, neigh)
         return False
 
-    if ping.returncode == 0:
-        return True
-
     # Fresh ARP entry = the phone answered ARP
-    return bool(re.search(r"lladdr \S+ .*\b(reachable|delay|probe)\b", neigh))
+    fresh_arp = bool(re.search(r"lladdr \S+ .*\b(reachable|delay|probe)\b", neigh))
+    log.debug(
+        "Check %s (%s): ping %s, ARP: %s",
+        ip,
+        mac or "no MAC",
+        "answered" if ping.returncode == 0 else "no answer",
+        neigh or "no entry",
+    )
+    return ping.returncode == 0 or fresh_arp
 
 
 # --------------------------------------------------------------------------
@@ -849,7 +855,10 @@ def main():
     )
     args = parser.parse_args()
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    level = env("LOG_LEVEL", "INFO").strip().upper()
+    if level not in ("DEBUG", "INFO", "WARNING", "ERROR"):
+        sys.exit(f"Invalid LOG_LEVEL: '{level}' (DEBUG, INFO, WARNING or ERROR)")
+    logging.basicConfig(level=level, format="%(asctime)s %(levelname)s %(message)s")
     learner = DelayLearner(STATE_FILE)
 
     if args.stats:
@@ -899,6 +908,7 @@ def main():
     cam_state = {cam.name: None for cam in CAMERAS}  # last state applied per camera
     dsm_state = None  # last Home Mode applied
     last_seen = {}  # phone key -> time.monotonic() of the last answer
+    missed = set()  # phones seen before that missed at least one check since
     log.info("Watching %s every %ds", ", ".join(ip for ip, _ in PHONES), INTERVAL)
     log.info("Cameras: %s", ", ".join(f"{c.name} ({c.ip})" for c in CAMERAS))
     if DSM:
@@ -909,14 +919,16 @@ def main():
         for ip, mac in PHONES:
             key = phone_key(ip, mac)
             if not phone_seen(ip, mac):
+                if key in last_seen:
+                    missed.add(key)
                 continue
-            prev = last_seen.get(key)
-            if prev is not None:
-                silence = now - prev
-                # Missed at least one check but came back: learn from it.
-                # Longer than AWAY_MAX = a real absence, not a sleeping phone.
-                if INTERVAL * 1.5 < silence <= AWAY_MAX:
-                    learner.record(key, silence)
+            # Missed at least one check but came back: learn from it. Based
+            # on missed checks, not on time: a check round can last longer
+            # than INTERVAL (e.g. sweeps for other phones).
+            # Longer than AWAY_MAX = a real absence, not a sleeping phone.
+            if key in missed and now - last_seen[key] <= AWAY_MAX:
+                learner.record(key, now - last_seen[key])
+            missed.discard(key)
             last_seen[key] = now
 
         # Home if any phone answered within its own away delay. A phone not

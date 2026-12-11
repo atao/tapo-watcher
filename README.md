@@ -315,6 +315,7 @@ and `TAPO_ENV_FILE=/path/to/file` loads another file.
 | `ADAPTIVE_EXTRA_CHECKS` | Missed checks tolerated on top of the 95th percentile | `2` |
 | `ADAPTIVE_MIN_SAMPLES` | Silences needed before using the learned delay | `5` |
 | `STATE_FILE` | Where learned silences are stored | `tapo-watcher.state.json` |
+| `LOG_LEVEL` | `INFO`, or `DEBUG` to log every phone check (ping result, ARP entry) | `INFO` |
 
 `PHONE_IP` / `PHONE_MAC` are still accepted for a single phone.
 

@@ -7,7 +7,7 @@ class Stop(Exception):
     pass
 
 
-def run_loop(tp, monkeypatch, timeline, fail_actions=0, cameras=None):
+def run_loop(tp, monkeypatch, timeline, fail_actions=0, cameras=None, check_time=0):
     """Run main() over `timeline` (one bool per check). Returns camera moves.
 
     `fail_actions` maps a camera name to the number of actions that fail
@@ -34,6 +34,7 @@ def run_loop(tp, monkeypatch, timeline, fail_actions=0, cameras=None):
         clock[0] += seconds
 
     def phone_seen(ip, mac):
+        clock[0] += check_time  # time spent checking (pings, sweeps)
         try:
             return next(answers)
         except StopIteration:
@@ -82,6 +83,25 @@ def test_learns_sleep_pattern_and_stops_false_departures(tp, monkeypatch):
     assert len(false_departures) == 5  # learning phase (ADAPTIVE_MIN_SAMPLES)
     assert moves[-1][1] == "AWAY"  # the real departure is still detected
     assert tp.DelayLearner(tp.STATE_FILE).delay("aa:bb:cc:dd:ee:01") == 210
+
+
+def test_slow_check_rounds_are_not_learned_as_silences(tp, monkeypatch):
+    # Rounds last 45 s (30 s sleep + 15 s of checks) but the phone never
+    # misses one: nothing to learn.
+    moves = run_loop(tp, monkeypatch, [True] * 20, check_time=15)
+    assert moves == [(15, "HOME")]
+    assert tp.DelayLearner(tp.STATE_FILE).silences == {}
+
+
+def test_missed_check_is_learned_with_slow_rounds(tp, monkeypatch):
+    run_loop(tp, monkeypatch, [True, False, True, True], check_time=15)
+    assert tp.DelayLearner(tp.STATE_FILE).silences == {"aa:bb:cc:dd:ee:01": [90.0]}
+
+
+def test_invalid_log_level(tp, monkeypatch):
+    monkeypatch.setenv("LOG_LEVEL", "verbose")
+    with pytest.raises(SystemExit, match="Invalid LOG_LEVEL"):
+        run_loop(tp, monkeypatch, [True])
 
 
 def test_long_absence_is_not_learned(tp, monkeypatch):

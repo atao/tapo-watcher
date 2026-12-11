@@ -14,6 +14,15 @@ def test_connected_when_ping_ignored_but_arp_fresh(tp, net):
     assert tp.phone_is_connected(IP, MAC)
 
 
+def test_check_is_logged_at_debug_level(tp, net, caplog):
+    net.neigh[IP] = f"dev eth0 lladdr {MAC} STALE"
+    with caplog.at_level("DEBUG", logger="tapo-watcher"):
+        assert not tp.phone_is_connected(IP, MAC)
+    assert (
+        f"Check {IP} ({MAC}): ping no answer, ARP: {IP} dev eth0 lladdr {MAC} stale" in caplog.text
+    )
+
+
 def test_away_when_arp_stale_or_failed(tp, net):
     net.neigh[IP] = f"dev eth0 lladdr {MAC} STALE"
     assert not tp.phone_is_connected(IP, MAC)
