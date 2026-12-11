@@ -33,4 +33,7 @@ ENV PATH=/opt/venv/bin:$PATH \
 
 USER tapo
 VOLUME ["/data"]
+# As PID 1, Python ignores SIGTERM (docker stop would wait 10 s, then
+# SIGKILL); SIGINT raises KeyboardInterrupt, which exits cleanly.
+STOPSIGNAL SIGINT
 ENTRYPOINT ["python", "/app/tapo_watcher.py"]
