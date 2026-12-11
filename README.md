@@ -250,7 +250,10 @@ sudo docker compose up -d
 sudo docker compose logs -f
 ```
 
-**Update:** `sudo docker compose build --pull --no-cache && sudo docker compose up -d`.
+**Update:** `sudo docker compose build --pull && sudo docker compose up -d`.
+The build still fetches the latest `main` commit, and only the changed steps
+are rebuilt. Avoid `--no-cache`: it reruns `uv sync`, which can take minutes
+on a NAS short of entropy (`RNDGETENTCNT on /dev/urandom…` in the build log).
 
 If the NAS cannot build from a git URL, build the image on another machine
 of the same CPU architecture and copy it over:
