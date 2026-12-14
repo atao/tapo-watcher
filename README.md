@@ -166,7 +166,8 @@ sudo loginctl enable-linger "$USER"   # keep running when logged out
 
 ### 4. Docker
 
-The image runs the same script as a non-root user (uid 1000). It **must use
+The image runs the same script as a non-root user (uid 1000 by default, see
+below to use your own account). It **must use
 the host network** (`network_mode: host`): phones are detected through the
 host's ARP table and pings on the LAN, which a bridged container cannot see.
 So it only works on a Linux host (not Docker Desktop on macOS / Windows).
@@ -184,6 +185,11 @@ environment variables win over the file:
 
 `/data` also holds the learned away delays (`tapo-watcher.state.json`), so
 keep it on a volume.
+
+The container user must be able to write `data/`. If your uid is not 1000,
+either give it the folder (`sudo chown -R 1000 data`) or run the container as
+yourself by adding `user: "<uid>:<gid>"` to the service in `compose.yaml`
+(numbers from `id`, names do not work), and skip the `chown` below.
 
 ```bash
 mkdir -p data
@@ -319,7 +325,7 @@ and `TAPO_ENV_FILE=/path/to/file` loads another file.
 | `INTERVAL` | Seconds between checks | `30` |
 | `AWAY_AFTER_MISSES` | Failed checks before "away" (fixed delay, or until enough silences are learned) | `6` |
 | `ADAPTIVE_DELAY` | Learn the away delay per phone (`1`/`0`) | `1` |
-| `AWAY_MIN` | Minimum learned away delay (s) | `60` |
+| `AWAY_MIN` | Minimum away delay (s), learned or not; a sleeping iPhone can stay silent for minutes | `300` |
 | `AWAY_MAX` | Maximum away delay (s); longer silences are real absences | `1200` |
 | `ADAPTIVE_MARGIN` | Safety factor applied to the 95th percentile | `1.2` |
 | `ADAPTIVE_EXTRA_CHECKS` | Missed checks tolerated on top of the 95th percentile | `2` |
@@ -478,7 +484,8 @@ away delay, learned automatically:
    [`AWAY_MIN`, `AWAY_MAX`]. The extra checks matter for short silences: a
    phone that usually misses one check (~65 s) gets ~125 s instead of ~78 s,
    so missing two checks in a row does not turn the camera.
-3. Before that, `AWAY_AFTER_MISSES` × `INTERVAL` is used.
+3. Before that, `AWAY_AFTER_MISSES` × `INTERVAL` is used (at least
+   `AWAY_MIN`).
 
 The learned data survives restarts. Check it with:
 
@@ -494,6 +501,11 @@ changing phone). Set `ADAPTIVE_DELAY=0` to always use the fixed delay.
 - **Phone always "absent"**: check that its MAC appears in `ip neigh` while it is
   on Wi-Fi, that the private address is not *Rotating*, and that it is not on a
   guest network.
+- **`PermissionError: '/data/tapo.env'` or `Cannot save /data/…` (Docker)**:
+  the container user cannot use `data/`. Check that `user:` in `compose.yaml`
+  (numbers from `id`) matches the owner shown by `ls -ln data`. On a
+  Synology, editing a file with `sudo` tools such as `sed -i` can drop its ACL
+  and leave no permission at all (`----------`): `sudo chmod 600 data/tapo.env`.
 - **"new IP" in the logs**: the phone changed IP; detection followed it via
   its MAC. Set a static DHCP lease if it happens often.
 - **Camera auth error**: use the camera account from the Tapo app, not your

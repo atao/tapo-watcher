@@ -224,7 +224,7 @@ AWAY_AFTER_MISSES = int(env("AWAY_AFTER_MISSES", "6"))
 
 # Adaptive away delay (see module docstring)
 ADAPTIVE = env("ADAPTIVE_DELAY", "1").lower() in ("1", "true", "yes", "on")
-AWAY_MIN = int(env("AWAY_MIN", "60"))
+AWAY_MIN = int(env("AWAY_MIN", "300"))
 # Silences longer than this are real absences: never learned, and the delay
 # never exceeds it.
 AWAY_MAX = int(env("AWAY_MAX", "1200"))

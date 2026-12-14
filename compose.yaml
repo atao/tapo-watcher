@@ -7,12 +7,16 @@ services:
       network: host
     image: tapo-watcher
     container_name: tapo-watcher
+    # Run as your own account if data/ is not owned by uid 1000 (`id` gives
+    # the numbers; names do not work here)
+    # user: "1000:1000"
     restart: unless-stopped
     # Required: phone detection reads the host's ARP table and pings the LAN
     network_mode: host
     volumes:
       # Holds tapo.env (connection settings) and the learned away delays.
-      # Must be writable by uid 1000 (--save-home / --save-away update tapo.env).
+      # Must be writable by the container user: uid 1000, or the one set with
+      # `user:` (--save-home / --save-away update tapo.env).
       - ./data:/data
       - /etc/localtime:/etc/localtime:ro
     # Optional: settings can also be given as environment variables

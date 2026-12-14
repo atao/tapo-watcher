@@ -17,6 +17,7 @@ os.environ["ACTION_HOME"] = "preset:Home"
 os.environ["ACTION_AWAY"] = "preset:Away"
 os.environ["INTERVAL"] = "30"
 os.environ["AWAY_AFTER_MISSES"] = "2"
+os.environ["AWAY_MIN"] = "60"
 os.environ["STATE_FILE"] = os.path.join(_TMP, "state.json")
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
