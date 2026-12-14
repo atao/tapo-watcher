@@ -217,6 +217,11 @@ No need to clone: Docker builds the image straight from the GitHub URL
 Synology. The `docker` commands below use `sudo`: on a Synology, only root
 can talk to Docker (drop it if your user is in the `docker` group).
 
+The container runs as your account (`user:`), so `data/` keeps its default
+ownership and permissions: no `chown` needed. Without it, the container runs
+as uid 1000, cannot write there (`Permission denied` on
+`tapo-watcher.state.json`) and loses the learned delays on restart.
+
 The build uses the host network (`network: host`): on some NAS (Synology
 especially) the Docker bridge has no Internet access, and `apt-get` fails
 with `Unable to connect to deb.debian.org`.
@@ -226,9 +231,10 @@ mkdir -p /volume1/docker/tapo-watcher/data && cd /volume1/docker/tapo-watcher
 curl -fsSL https://raw.githubusercontent.com/atao/tapo-watcher/main/tapo.env.example \
   -o data/tapo.env
 $EDITOR data/tapo.env            # or scp a tapo.env filled in elsewhere
-chmod 600 data/tapo.env && sudo chown -R 1000 data
+chmod 600 data/tapo.env
 
-cat > compose.yaml <<'EOF'
+# unquoted EOF: $(id -u):$(id -g) is replaced by your own uid and gid
+cat > compose.yaml <<EOF
 services:
   tapo-watcher:
     build:
@@ -236,6 +242,7 @@ services:
       network: host
     image: tapo-watcher
     container_name: tapo-watcher
+    user: "$(id -u):$(id -g)"
     restart: unless-stopped
     network_mode: host
     volumes:
@@ -268,8 +275,8 @@ scratch. On the Docker host, in the folder holding `compose.yaml`:
 ```bash
 docker compose stop
 scp user@old-host:tapo-watcher/tapo-watcher.state.json .
-sudo mv tapo-watcher.state.json data/   # data/ belongs to uid 1000
-sudo chown 1000 data/tapo-watcher.state.json
+sudo mv tapo-watcher.state.json data/
+sudo chown "$(stat -c %u:%g data)" data/tapo-watcher.state.json   # same owner as data/
 docker compose start
 ```
 
@@ -282,7 +289,7 @@ In the folder holding `compose.yaml`:
 
 ```bash
 docker compose down --rmi all    # stop and remove the container and image
-sudo rm -rf data                 # tapo.env (camera passwords) + learned delays (owned by uid 1000)
+sudo rm -rf data                 # tapo.env (camera passwords) + learned delays
 ```
 
 On a host without the repo, then delete the folder itself (e.g.
