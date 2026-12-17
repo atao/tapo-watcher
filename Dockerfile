@@ -1,7 +1,7 @@
 # tapo-watcher container image.
 # Needs the host network (`--network host`): phones are detected through the
 # host's ARP table and pings on the LAN, which a bridged container cannot see.
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 # ping + ip (iproute2) are used for phone detection; ping gets cap_net_raw so
 # it works for the non-root user
